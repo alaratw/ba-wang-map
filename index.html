@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>霸王的大陸互動戰略地圖</title>
+  <script src="data/generals.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #17120d;
+      --panel: #241a12;
+      --panel-2: #312317;
+      --line: #6d5436;
+      --text: #f5ead7;
+      --muted: #c4ad8b;
+      --accent: #d89b3d;
+      --accent-2: #8ec3b0;
+      --danger: #d46a4c;
+      --shadow: rgba(0, 0, 0, .35);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255, 244, 214, .04), transparent 280px),
+        var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+      padding: 18px 24px 14px;
+      border-bottom: 1px solid rgba(216, 155, 61, .35);
+      background: #1d150f;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .source {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: end;
+    }
+
+    .stat {
+      min-width: 86px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: #211811;
+      border-radius: 8px;
+      text-align: right;
+    }
+
+    .stat b {
+      display: block;
+      color: #fff4d9;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(620px, 1fr) 420px;
+      gap: 18px;
+      padding: 18px;
+      align-items: start;
+    }
+
+    .map-section,
+    .side {
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 150px minmax(220px, 1fr) 180px minmax(170px, 1fr);
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    select,
+    input[type="search"] {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 10px;
+      background: #120d09;
+      color: var(--text);
+      font: inherit;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .map-wrap {
+      position: relative;
+      overflow: auto;
+      border: 1px solid rgba(216, 155, 61, .4);
+      border-radius: 8px;
+      background: #0f0b08;
+      box-shadow: 0 18px 40px var(--shadow);
+    }
+
+    svg#map {
+      display: block;
+      width: min(100%, 1180px);
+      min-width: 720px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .map-image {
+      image-rendering: pixelated;
+    }
+
+    .hotspot {
+      fill: rgba(216, 155, 61, .02);
+      stroke: transparent;
+      cursor: pointer;
+    }
+
+    .city-label {
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 700;
+      fill: #fff8d6;
+      paint-order: stroke;
+      stroke: #26170d;
+      stroke-width: 2.5px;
+    }
+
+    .city-pin {
+      pointer-events: none;
+      fill: rgba(30, 23, 15, .88);
+      stroke: #e8c16f;
+      stroke-width: 1.2;
+    }
+
+    .city-count {
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 800;
+      fill: #fff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .city-count.high {
+      fill: #fff1bc;
+    }
+
+    .city-count.elite {
+      fill: #ffe0db;
+    }
+
+    .city-group.has-data .hotspot {
+      fill: rgba(142, 195, 176, .15);
+      stroke: rgba(142, 195, 176, .85);
+      stroke-width: 1.1;
+    }
+
+    .city-group.has-data .city-pin {
+      fill: #2f7f70;
+      stroke: #d9fff4;
+    }
+
+    .city-group.has-data.has-high .city-pin {
+      fill: #b9862e;
+      stroke: #ffe5aa;
+    }
+
+    .city-group.has-data.has-elite .city-pin {
+      fill: #bb4938;
+      stroke: #ffd1c8;
+    }
+
+    .city-group.selected .hotspot {
+      fill: rgba(216, 155, 61, .28);
+      stroke: #ffe2a0;
+      stroke-width: 2;
+    }
+
+    .city-group.selected .city-pin {
+      fill: #d89b3d;
+      stroke: #fff4d9;
+      stroke-width: 1.8;
+    }
+
+    .city-group.selected.has-elite .city-pin {
+      fill: #d9533f;
+    }
+
+    .feature-tabs {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(112px, 1fr));
+      gap: 6px;
+      padding: 6px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(216, 155, 61, .32);
+      border-radius: 8px;
+      background: #120d09;
+    }
+
+    .mode-button {
+      min-height: 34px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .mode-button.active {
+      border-color: rgba(255, 226, 160, .45);
+      background: rgba(216, 155, 61, .18);
+      color: #fff4d9;
+    }
+
+    .side {
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+      box-shadow: 0 18px 40px var(--shadow);
+    }
+
+    .side-header {
+      padding: 14px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .side-header h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+
+    .side-header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: #1b130d;
+      border-bottom: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .tab.active {
+      color: #fff4d9;
+      border-color: var(--accent);
+      background: rgba(216, 155, 61, .08);
+    }
+
+    .panel {
+      padding: 12px;
+      max-height: calc(100vh - 220px);
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 8px 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child,
+    th:nth-child(2),
+    td:nth-child(2) {
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #211811;
+      color: #f8dca8;
+      font-weight: 700;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .score {
+      display: inline-flex;
+      min-width: 28px;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .score.high,
+    .count-mark.high {
+      background: rgba(216, 155, 61, .22);
+      color: #ffe0a1;
+      box-shadow: inset 0 0 0 1px rgba(255, 224, 161, .32);
+    }
+
+    .score.elite,
+    .count-mark.elite {
+      background: rgba(212, 106, 76, .28);
+      color: #ffd6cb;
+      box-shadow: inset 0 0 0 1px rgba(255, 214, 203, .38);
+    }
+
+    .count-mark {
+      display: inline-flex;
+      min-width: 22px;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .empty {
+      padding: 28px 12px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed rgba(255, 255, 255, .16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .03);
+    }
+
+    .city-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .city-chip {
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: 6px;
+      padding: 8px;
+      background: #1b130d;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+    }
+
+    .city-chip strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .city-chip span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .city-chip.active {
+      border-color: var(--accent);
+      background: rgba(216, 155, 61, .14);
+    }
+
+    .strategy-preview {
+      display: grid;
+      gap: 12px;
+    }
+
+    .strategy-preview img {
+      width: 100%;
+      max-width: 510px;
+      height: auto;
+      image-rendering: pixelated;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 8px;
+      background: #0f0b08;
+    }
+
+    .strategy-crop {
+      width: 100%;
+      max-width: 510px;
+      height: auto;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 8px;
+      background: #0f0b08;
+    }
+
+    .strategy-crop image {
+      image-rendering: pixelated;
+    }
+
+    .crop-focus {
+      fill: rgba(216, 155, 61, .18);
+      stroke: #ffe2a0;
+      stroke-width: 2;
+    }
+
+    .strategy-meta {
+      display: grid;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .panel {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        justify-content: start;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      svg#map {
+        min-width: 640px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>霸王的大陸互動戰略地圖</h1>
+      <div class="source">以原始 CHM 主地圖與 xlsx 武將一覽表重製</div>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="statYear">189</b><span>目前年份</span></div>
+      <div class="stat"><b id="statTotal">0</b><span>該年武將</span></div>
+      <div class="stat"><b id="statCities">0</b><span>出現地</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-section">
+      <div class="feature-tabs" aria-label="功能模式">
+        <button class="mode-button active" type="button" data-mode="generals">武將資料</button>
+        <button class="mode-button" type="button" data-mode="strategy">戰略小圖</button>
+      </div>
+
+      <div class="toolbar">
+        <label>
+          年份
+          <select id="yearSelect"></select>
+        </label>
+        <label>
+          快速調整
+          <input id="yearRange" type="range">
+        </label>
+        <label>
+          城市
+          <select id="citySelect"></select>
+        </label>
+        <label>
+          搜尋武將/地名
+          <input id="searchBox" type="search" placeholder="例如：趙雲、洛陽、跟隨曹操">
+        </label>
+      </div>
+
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 0 514 370" aria-label="可互動戰略地圖"></svg>
+      </div>
+      <p class="note">地圖以原 CHM 的 514 x 370 主圖為底，放大顯示並保留原座標熱區；「武將資料」看年份與能力值，「戰略小圖」重現原 CHM 點城市看城州圖的功能。</p>
+    </section>
+
+    <aside class="side">
+      <div class="side-header">
+        <h2 id="panelTitle">並州</h2>
+        <p id="panelSubtitle">選擇年份與城市查看武將資料</p>
+      </div>
+      <div class="tabs">
+        <button class="tab active" type="button" data-tab="city">選取城市</button>
+        <button class="tab" type="button" data-tab="year">該年全部</button>
+      </div>
+      <div class="panel">
+        <div id="tableMount"></div>
+        <div id="cityList" class="city-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const MAP_CITIES = [
+      { city: "並州", coords: [277,111,315,145], image: "assets/cities/1_1_并州.png" },
+      { city: "兗州", coords: [343,195,378,226], image: "assets/cities/2_1_兗州.png" },
+      { city: "予州", coords: [327,226,362,258], image: "assets/cities/2_2_予州.png" },
+      { city: "幽州", coords: [343,96,381,129], image: "assets/cities/3_1_幽州.png" },
+      { city: "青州", coords: [407,129,443,162], image: "assets/cities/3_2_青州.png" },
+      { city: "冀州", coords: [328,162,362,194], image: "assets/cities/3_3_冀州.png" },
+      { city: "建業", coords: [424,241,460,274], image: "assets/cities/4_1_建業.png" },
+      { city: "揚州", coords: [375,241,412,274], image: "assets/cities/4_2_揚州.png" },
+      { city: "江夏", coords: [324,258,365,290], image: "assets/cities/4_3_江夏.png" },
+      { city: "建安", coords: [408,275,443,306], image: "assets/cities/4_4_建安.png" },
+      { city: "長安", coords: [215,178,251,211], image: "assets/cities/5_1_長安.png" },
+      { city: "洛陽", coords: [282,194,313,227], image: "assets/cities/5_2_洛陽.png" },
+      { city: "涼州", coords: [102,129,136,164], image: "assets/cities/6_1_涼州.png" },
+      { city: "西平關", coords: [99,177,143,214], image: "assets/cities/6_2_西平關.png" },
+      { city: "安定", coords: [167,163,203,195], image: "assets/cities/6_3_安定.png" },
+      { city: "漢中", coords: [152,210,187,243], image: "assets/cities/7_1_漢中.png" },
+      { city: "成都", coords: [102,241,139,275], image: "assets/cities/7_2_成都.png" },
+      { city: "涪陵", coords: [168,258,203,291], image: "assets/cities/7_3_涪陵.png" },
+      { city: "雲南", coords: [119,289,154,322], image: "assets/cities/7_4_云南.png" },
+      { city: "遼東", coords: [454,81,492,115], image: "assets/cities/8_1_遼東.png" },
+      { city: "西安陽", coords: [196,95,239,130], image: "assets/cities/8_2_西安陽.png" },
+      { city: "徐州", coords: [407,178,442,210], image: "assets/cities/8_3_徐州.png" },
+      { city: "永昌", coords: [24,290,58,323], image: "assets/cities/8_4_永晶.png" },
+      { city: "新野", coords: [249,211,282,244], image: "assets/cities/8_5_新野.png" },
+      { city: "荊州", coords: [264,258,299,291], image: "assets/cities/8_6_荊州.png" },
+      { city: "衡陽", coords: [215,275,250,306], image: "assets/cities/8_7_衡陽.png" },
+      { city: "長沙", coords: [297,291,331,324], image: "assets/cities/8_8_長沙.png" },
+      { city: "零陵", coords: [249,306,281,339], image: "assets/cities/8_9_零陵.png" },
+      { city: "郁林", coords: [200,321,234,356], image: "assets/cities/8_a_郁林.png" },
+      { city: "交州", coords: [358,322,395,352], image: "assets/cities/8_b_交州.png" },
+    ];
+
+    const data = window.GENERALS_DATA;
+    const mapCitySet = new Set(MAP_CITIES.map(d => d.city));
+    const cityByName = new Map(MAP_CITIES.map(d => [d.city, d]));
+    const state = {
+      mode: "generals",
+      year: data.years[0],
+      city: "並州",
+      tab: "city",
+      query: "",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const yearSelect = $("yearSelect");
+    const yearRange = $("yearRange");
+    const citySelect = $("citySelect");
+    const searchBox = $("searchBox");
+    const tableMount = $("tableMount");
+    const cityList = $("cityList");
+
+    function byYear(year) {
+      return data.records.filter(r => r.year === Number(year));
+    }
+
+    function visibleRows() {
+      const rows = state.tab === "city"
+        ? byYear(state.year).filter(r => r.city === state.city)
+        : byYear(state.year);
+      if (!state.query) return rows;
+      const q = state.query.trim();
+      return rows.filter(r => [r.name, r.city].some(v => v.includes(q)));
+    }
+
+    function countForCity(year, city) {
+      return data.records.filter(r => r.year === Number(year) && r.city === city).length;
+    }
+
+    function cityRows(year, city) {
+      return data.records.filter(r => r.year === Number(year) && r.city === city);
+    }
+
+    function scoreTier(value) {
+      if (value >= 90) return "elite";
+      if (value >= 80) return "high";
+      return "";
+    }
+
+    function cityAbilityTier(year, city) {
+      const tiers = cityRows(year, city).flatMap(r => [r.body, r.war, r.intellect].map(scoreTier));
+      if (tiers.includes("elite")) return "elite";
+      if (tiers.includes("high")) return "high";
+      return "";
+    }
+
+    function scoreCell(value) {
+      const tier = scoreTier(value);
+      return `<td><span class="score ${tier}">${value}</span></td>`;
+    }
+
+    function strategyCrop(item) {
+      const [x1, y1, x2, y2] = item.coords;
+      const pad = 70;
+      const vx = Math.max(0, x1 - pad);
+      const vy = Math.max(0, y1 - pad);
+      const vw = Math.min(514 - vx, (x2 - x1) + pad * 2);
+      const vh = Math.min(370 - vy, (y2 - y1) + pad * 2);
+      return `
+        <svg class="strategy-crop" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="${item.city}主地圖定位">
+          <image href="assets/strategy-map.gif" x="0" y="0" width="514" height="370"></image>
+          <rect class="crop-focus" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="3"></rect>
+        </svg>
+      `;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[char]));
+    }
+
+    function fillControls() {
+      yearSelect.innerHTML = data.years.map(y => `<option value="${y}">${y}</option>`).join("");
+      yearRange.min = 0;
+      yearRange.max = data.years.length - 1;
+      yearRange.step = 1;
+      yearRange.value = 0;
+
+      const cities = [...new Set([...MAP_CITIES.map(d => d.city), ...data.cities])];
+      citySelect.innerHTML = cities.map(c => `<option value="${c}">${c}</option>`).join("");
+      citySelect.value = state.city;
+    }
+
+    function renderMap() {
+      const svg = $("map");
+      svg.innerHTML = "";
+
+      const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
+      image.setAttribute("href", "assets/strategy-map.gif");
+      image.setAttribute("x", "0");
+      image.setAttribute("y", "0");
+      image.setAttribute("width", "514");
+      image.setAttribute("height", "370");
+      image.setAttribute("class", "map-image");
+      svg.appendChild(image);
+
+      const layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      svg.appendChild(layer);
+
+      MAP_CITIES.forEach(item => {
+        const [x1, y1, x2, y2] = item.coords;
+        const count = countForCity(state.year, item.city);
+        const tier = cityAbilityTier(state.year, item.city);
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2;
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        group.setAttribute("class", [
+          "city-group",
+          count ? "has-data" : "",
+          tier ? `has-${tier}` : "",
+          state.city === item.city ? "selected" : "",
+        ].join(" "));
+        group.setAttribute("tabindex", "0");
+        group.setAttribute("role", "button");
+        group.setAttribute("aria-label", state.mode === "generals"
+          ? `${item.city}，${state.year} 年 ${count} 人`
+          : `${item.city} 戰略小圖`);
+        group.addEventListener("click", () => selectCity(item.city));
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") selectCity(item.city);
+        });
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("class", "hotspot");
+        rect.setAttribute("x", x1);
+        rect.setAttribute("y", y1);
+        rect.setAttribute("width", x2 - x1);
+        rect.setAttribute("height", y2 - y1);
+        rect.setAttribute("rx", "3");
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("class", "city-label");
+        label.setAttribute("x", cx);
+        label.setAttribute("y", y1 - 3);
+        label.setAttribute("text-anchor", "middle");
+        label.textContent = item.city;
+
+        const pin = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pin.setAttribute("class", "city-pin");
+        pin.setAttribute("cx", cx);
+        pin.setAttribute("cy", cy);
+        pin.setAttribute("r", count ? "9" : "5");
+
+        group.append(rect, label, pin);
+        if (count) {
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          badge.setAttribute("class", `city-count ${tier}`);
+          badge.setAttribute("x", cx);
+          badge.setAttribute("y", cy + .5);
+          badge.textContent = count;
+          group.appendChild(badge);
+        }
+        layer.appendChild(group);
+      });
+    }
+
+    function renderTable() {
+      const rows = visibleRows().sort((a, b) => a.city.localeCompare(b.city, "zh-Hant") || a.name.localeCompare(b.name, "zh-Hant"));
+      $("panelTitle").textContent = state.tab === "city" ? state.city : `${state.year} 年全部出現武將`;
+      const baseRows = state.tab === "city" ? byYear(state.year).filter(r => r.city === state.city) : byYear(state.year);
+      $("panelSubtitle").textContent = `${state.year} 年，共 ${baseRows.length} 筆${state.query ? `，搜尋後 ${rows.length} 筆` : ""}`;
+
+      if (!rows.length) {
+        tableMount.innerHTML = `<div class="empty">這個條件下沒有武將資料</div>`;
+        return;
+      }
+
+      tableMount.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>出現地</th><th>姓名</th><th>體</th><th>武</th><th>知</th><th>忠</th><th>德</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>${escapeHtml(r.city)}</td>
+                <td>${escapeHtml(r.name)}</td>
+                ${scoreCell(r.body)}
+                ${scoreCell(r.war)}
+                ${scoreCell(r.intellect)}
+                <td>${r.loyalty}</td>
+                <td>${r.virtue}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderStrategyPanel() {
+      const item = cityByName.get(state.city);
+      $("panelTitle").textContent = `${state.city}戰略小圖`;
+      $("panelSubtitle").textContent = item?.image
+        ? "原 CHM 城州小圖"
+        : "原 CHM 缺城州小圖，改用主地圖定位";
+
+      if (!item) {
+        tableMount.innerHTML = `<div class="empty">此項目不是地圖城市，沒有對應戰略小圖</div>`;
+        return;
+      }
+
+      tableMount.innerHTML = item.image ? `
+        <div class="strategy-preview">
+          <img src="${item.image}" alt="${state.city}戰略小圖">
+          <div class="strategy-meta">
+            <span>城市：${state.city}</span>
+            <span>圖片：${item.image.replace("assets/cities/", "")}</span>
+          </div>
+        </div>
+      ` : `
+        <div class="strategy-preview">
+          ${strategyCrop(item)}
+          <div class="strategy-meta">
+            <span>城市：${state.city}</span>
+            <span>這個 CHM 未包含 ${state.city} 的 510 x 300 城州 PNG；目前改用原始主地圖座標放大定位。</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCityList() {
+      if (state.mode === "strategy") {
+        cityList.innerHTML = MAP_CITIES.map(item => `
+          <button class="city-chip ${item.city === state.city ? "active" : ""}" type="button" data-city="${item.city}">
+            <strong>${escapeHtml(item.city)}</strong><span>${item.image ? "有城州小圖" : "主圖定位"}</span>
+          </button>
+        `).join("");
+        cityList.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => selectCity(btn.dataset.city));
+        });
+        return;
+      }
+
+      const counts = new Map();
+      byYear(state.year).forEach(r => counts.set(r.city, (counts.get(r.city) || 0) + 1));
+      const cities = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant"));
+      cityList.innerHTML = cities.map(([city, count]) => `
+        <button class="city-chip ${city === state.city ? "active" : ""}" type="button" data-city="${city}">
+          <strong>${escapeHtml(city)}</strong><span>${mapCitySet.has(city) ? "地圖城市" : "非地圖項目"} · <span class="count-mark ${cityAbilityTier(state.year, city)}">${count}</span> 人</span>
+        </button>
+      `).join("");
+      cityList.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => selectCity(btn.dataset.city));
+      });
+    }
+
+    function renderStats() {
+      const rows = byYear(state.year);
+      $("statYear").textContent = state.year;
+      $("statTotal").textContent = rows.length;
+      $("statCities").textContent = new Set(rows.map(r => r.city)).size;
+    }
+
+    function renderTabs() {
+      document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.tab === state.tab);
+      });
+      document.querySelectorAll(".mode-button").forEach(button => {
+        button.classList.toggle("active", button.dataset.mode === state.mode);
+      });
+      document.querySelector(".tabs").style.display = state.mode === "generals" ? "grid" : "none";
+      yearSelect.closest("label").style.display = state.mode === "generals" ? "grid" : "none";
+      yearRange.closest("label").style.display = state.mode === "generals" ? "grid" : "none";
+      searchBox.closest("label").style.display = state.mode === "generals" ? "grid" : "none";
+    }
+
+    function renderPanel() {
+      if (state.mode === "strategy") {
+        renderStrategyPanel();
+      } else {
+        renderTable();
+      }
+    }
+
+    function render() {
+      yearSelect.value = state.year;
+      yearRange.value = data.years.indexOf(state.year);
+      citySelect.value = state.city;
+      renderStats();
+      renderTabs();
+      renderMap();
+      renderPanel();
+      renderCityList();
+    }
+
+    function selectCity(city) {
+      state.city = city;
+      if (state.mode === "generals") state.tab = "city";
+      render();
+    }
+
+    yearSelect.addEventListener("change", () => {
+      state.year = Number(yearSelect.value);
+      render();
+    });
+
+    yearRange.addEventListener("input", () => {
+      state.year = data.years[Number(yearRange.value)];
+      render();
+    });
+
+    citySelect.addEventListener("change", () => selectCity(citySelect.value));
+
+    searchBox.addEventListener("input", () => {
+      state.query = searchBox.value.trim();
+      renderPanel();
+    });
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        state.tab = tab.dataset.tab;
+        render();
+      });
+    });
+
+    document.querySelectorAll(".mode-button").forEach(button => {
+      button.addEventListener("click", () => {
+        state.mode = button.dataset.mode;
+        if (state.mode === "strategy" && !cityByName.has(state.city)) {
+          state.city = MAP_CITIES[0].city;
+        }
+        render();
+      });
+    });
+
+    fillControls();
+    render();
+  </script>
+</body>
+</html>

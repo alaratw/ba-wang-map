@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 514 370" role="img" aria-label="三國志2 霸王的大陸戰略地圖">
+  <style>
+    image { image-rendering: pixelated; }
+    .hotspot { fill: rgba(214, 142, 41, .18); stroke: #f8d481; stroke-width: 1.2; }
+    .label { font: 10px "Microsoft JhengHei", "Noto Sans TC", sans-serif; fill: #fff8d6; paint-order: stroke; stroke: #3b2414; stroke-width: 2px; }
+  </style>
+  <image href="assets/strategy-map.gif" x="0" y="0" width="514" height="370"/>
+  <g>
+    <rect class="hotspot" x="277" y="111" width="38" height="34"/><text class="label" x="296" y="109" text-anchor="middle">並州</text>
+    <rect class="hotspot" x="343" y="195" width="35" height="31"/><text class="label" x="361" y="193" text-anchor="middle">兗州</text>
+    <rect class="hotspot" x="327" y="226" width="35" height="32"/><text class="label" x="345" y="224" text-anchor="middle">予州</text>
+    <rect class="hotspot" x="343" y="96" width="38" height="33"/><text class="label" x="362" y="94" text-anchor="middle">幽州</text>
+    <rect class="hotspot" x="407" y="129" width="36" height="33"/><text class="label" x="425" y="127" text-anchor="middle">青州</text>
+    <rect class="hotspot" x="328" y="162" width="34" height="32"/><text class="label" x="345" y="160" text-anchor="middle">冀州</text>
+    <rect class="hotspot" x="424" y="241" width="36" height="33"/><text class="label" x="442" y="239" text-anchor="middle">建業</text>
+    <rect class="hotspot" x="375" y="241" width="37" height="33"/><text class="label" x="394" y="239" text-anchor="middle">揚州</text>
+    <rect class="hotspot" x="324" y="258" width="41" height="32"/><text class="label" x="345" y="256" text-anchor="middle">江夏</text>
+    <rect class="hotspot" x="408" y="275" width="35" height="31"/><text class="label" x="426" y="273" text-anchor="middle">建安</text>
+    <rect class="hotspot" x="215" y="178" width="36" height="33"/><text class="label" x="233" y="176" text-anchor="middle">長安</text>
+    <rect class="hotspot" x="282" y="194" width="31" height="33"/><text class="label" x="298" y="192" text-anchor="middle">洛陽</text>
+    <rect class="hotspot" x="102" y="129" width="34" height="35"/><text class="label" x="119" y="127" text-anchor="middle">涼州</text>
+    <rect class="hotspot" x="99" y="177" width="44" height="37"/><text class="label" x="121" y="175" text-anchor="middle">西平關</text>
+    <rect class="hotspot" x="167" y="163" width="36" height="32"/><text class="label" x="185" y="161" text-anchor="middle">安定</text>
+    <rect class="hotspot" x="152" y="210" width="35" height="33"/><text class="label" x="170" y="208" text-anchor="middle">漢中</text>
+    <rect class="hotspot" x="102" y="241" width="37" height="34"/><text class="label" x="121" y="239" text-anchor="middle">成都</text>
+    <rect class="hotspot" x="168" y="258" width="35" height="33"/><text class="label" x="186" y="256" text-anchor="middle">涪陵</text>
+    <rect class="hotspot" x="119" y="289" width="35" height="33"/><text class="label" x="137" y="287" text-anchor="middle">雲南</text>
+    <rect class="hotspot" x="454" y="81" width="38" height="34"/><text class="label" x="473" y="79" text-anchor="middle">遼東</text>
+    <rect class="hotspot" x="196" y="95" width="43" height="35"/><text class="label" x="218" y="93" text-anchor="middle">西安陽</text>
+    <rect class="hotspot" x="407" y="178" width="35" height="32"/><text class="label" x="425" y="176" text-anchor="middle">徐州</text>
+    <rect class="hotspot" x="24" y="290" width="34" height="33"/><text class="label" x="41" y="288" text-anchor="middle">永昌</text>
+    <rect class="hotspot" x="249" y="211" width="33" height="33"/><text class="label" x="266" y="209" text-anchor="middle">新野</text>
+    <rect class="hotspot" x="264" y="258" width="35" height="33"/><text class="label" x="282" y="256" text-anchor="middle">荊州</text>
+    <rect class="hotspot" x="215" y="275" width="35" height="31"/><text class="label" x="233" y="273" text-anchor="middle">衡陽</text>
+    <rect class="hotspot" x="297" y="291" width="34" height="33"/><text class="label" x="314" y="289" text-anchor="middle">長沙</text>
+    <rect class="hotspot" x="249" y="306" width="32" height="33"/><text class="label" x="265" y="304" text-anchor="middle">零陵</text>
+    <rect class="hotspot" x="200" y="321" width="34" height="35"/><text class="label" x="217" y="319" text-anchor="middle">郁林</text>
+    <rect class="hotspot" x="358" y="322" width="37" height="30"/><text class="label" x="377" y="320" text-anchor="middle">交州</text>
+  </g>
+</svg>
